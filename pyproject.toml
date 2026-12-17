@@ -1,0 +1,61 @@
+# Package metadata and build configuration.
+
+[build-system]
+requires = ["setuptools>=77,<81", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tappyPD"
+version = "0.1.0"
+description = "Video-based quantification of motor characteristics in Parkinson's disease"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+authors = [
+    {name = "Tahereh Zarrat Ehsan"},
+]
+dependencies = [
+    "numpy>=1.26,<2",
+    "pandas>=2.2,<3",
+    "scipy>=1.11,<2",
+    "scikit-learn>=1.5,<2",
+    "matplotlib>=3.9,<4",
+    "seaborn>=0.13,<1",
+    "opencv-python==4.10.0.84",
+    "tqdm",
+    "requests",
+]
+
+[project.optional-dependencies]
+# MediaPipe is required when importing the existing finger-tapping modules.
+ft = [
+    "mediapipe==0.10.21",
+    # Keep MediaPipe's JAX dependencies compatible with TensorFlow 2.16.
+    "jax==0.4.34",
+    "jaxlib==0.4.34",
+]
+yolo = [
+    "ultralytics>=8.3,<9",
+    "torch>=2.3,<3",
+    "torchvision>=0.18,<1",
+]
+metrabs = [
+    # TensorFlow Hub 0.16.1 imports pkg_resources at runtime.
+    "setuptools>=77,<81",
+    "tensorflow==2.16.1",
+    "tensorflow-hub==0.16.1",
+    "tf-keras~=2.16.0",
+]
+dev = ["pytest", "build", "twine"]
+
+[project.urls]
+Homepage = "https://github.com/biomarkersParkinson/tappyPD"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["tappypd", "tappypd.*"]
+namespaces = false
+
+[tool.setuptools.package-data]
+tappypd = ["models/*.task"]

@@ -4,3 +4,12 @@ src/demo/results/
 src/demo/tfhub_cache/
 src/demo/metrabs_eff2l_y4_384px_800k_28ds*/
 src/demo/yolo11l-pose.pt
+# Local packaging artifacts and inference outputs
+/build/
+/dist/
+*.egg-info/
+/examples/results/
+/examples/tfhub_cache/
+/examples/metrabs_eff2l_y4_384px_800k_28ds*/
+/yolo11l-pose.pt
+/examples/yolo11l-pose.pt

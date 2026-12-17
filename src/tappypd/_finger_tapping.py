@@ -12,8 +12,7 @@ import cv2
 import mediapipe as mp
 from mediapipe import solutions
 from mediapipe.framework.formats import landmark_pb2
-import urllib.request
-import importlib.util
+from importlib.resources import files
 
 class ft_video_analysis:
     def __init__(self, config):
@@ -21,27 +20,8 @@ class ft_video_analysis:
         
     def _init_hand_landmarker(self):
             
-        CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
-        model_path = os.path.join(CURRENT_DIR, 'hand_landmarker.task')
-    
-        # If model doesn't exist, download it
-        if not os.path.exists(model_path):
-            print("hand_landmarker.task not found. Downloading...")
-    
-            # Mediapipe official model URL (Google-hosted)
-            url = "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/latest/hand_landmarker.task"
-    
-            try:
-                urllib.request.urlretrieve(url, model_path)
-                print(f"✅ Downloaded hand_landmarker.task to: {model_path}")
-            except Exception as e:
-                raise RuntimeError(f"❌ Failed to download model: {e}")
-    
-        #
-        with open(model_path, 'rb') as file:
-            model_data = file.read()
-    
-        return model_data
+        return files("tappypd").joinpath("models/hand_landmarker.task").read_bytes()
+
     def _normalize_keypoints_distance(self, hand_landmarks):
             wrist = hand_landmarks[mp.solutions.hands.HandLandmark.WRIST]
             index_mcp = hand_landmarks[mp.solutions.hands.HandLandmark.INDEX_FINGER_MCP]
@@ -66,16 +46,7 @@ class ft_video_analysis:
                 normalized_keypoints.append((normalized_x, normalized_y, normalized_z))
             return normalized_keypoints  
     def _extract_features(self, distances):
-         current_dir = os.path.dirname(os.path.abspath(__file__))
-         feature_extraction_path = os.path.join(
-             current_dir, "..", "feature extraction", "feature_extraction.py"
-         )
-
-         spec = importlib.util.spec_from_file_location(
-             "feature_extraction_module", feature_extraction_path
-         )
-         feature_module = importlib.util.module_from_spec(spec)
-         spec.loader.exec_module(feature_module)
+         from tappypd.feature_extraction import feature_extraction as feature_module
 
          extractor = feature_module.feature_ext_analysis({"test_type": "ft"})
          feature_values, feature_names = extractor._extract_features(distances, self.fps)
@@ -83,6 +54,7 @@ class ft_video_analysis:
 
          df = pd.DataFrame([feature_values], columns=feature_columns)
          df.to_csv(os.path.join(self.SAVE_DIR, 'features.csv'), index=False)
+         return df.iloc[0].to_dict()
 
     def draw_landmarks_on_image(self, rgb_image, detection_result, hand_to_track):
       hand_landmarks_list = detection_result.hand_landmarks
@@ -155,6 +127,9 @@ class ft_video_analysis:
         hand_to_track = self.config['hand2track']
 
         cap = cv2.VideoCapture(self.config['video_path'])
+        if not cap.isOpened():
+            cap.release()
+            raise RuntimeError(f"Could not open video: {self.config['video_path']}")
         width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
         height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
         self.fps = cap.get(cv2.CAP_PROP_FPS)
@@ -165,8 +140,7 @@ class ft_video_analysis:
         subfolder_name = os.path.basename(os.path.dirname(normalized_path))
         self.new_filename = f"{subfolder_name}_{base_name}"
         
-        CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
-        self.SAVE_DIR = os.path.join(CURRENT_DIR, "results")       
+        self.SAVE_DIR = self.config["save_path"]
         os.makedirs(self.SAVE_DIR, exist_ok=True)
         
         save_vid_path = os.path.join(self.SAVE_DIR, self.new_filename)
@@ -231,9 +205,10 @@ class ft_video_analysis:
                     # Annotate the frame with the label only (no sequence value)
                     annotated_frame = self.draw_landmarks_on_image(frame, detection_result, hand_to_track)
                     annotated_frame_bgr = cv2.cvtColor(annotated_frame, cv2.COLOR_RGB2BGR)
-                    cv2.imshow('Annotated Frame', annotated_frame_bgr)
-                    if cv2.waitKey(1) & 0xFF == ord('q'):
-                        break
+                    if self.config.get('show_video', False):
+                        cv2.imshow('Annotated Frame', annotated_frame_bgr)
+                        if cv2.waitKey(1) & 0xFF == ord('q'):
+                            break
                     output.write(annotated_frame)
 
             if detection_result.hand_landmarks:
@@ -247,26 +222,6 @@ class ft_video_analysis:
         hand_landmarker.close()
         cv2.destroyAllWindows()
         output.release()
-        self._extract_features(sequences)
-
-        
-if __name__ == "__main__":
-
-    import argparse
-
-    parser = argparse.ArgumentParser(description="Finger Tapping Video Analysis")
-
-    parser.add_argument("--video_path", type=str, required=True, help="Path to the input video file")
-    parser.add_argument("--hand2track", type=str, choices=["Left", "Right"], default="Left", help="Hand to track")
-
-    args = parser.parse_args()
-
-    CONFIG = {
-        'video_path': args.video_path,
-        'hand2track': args.hand2track,
-    }
-
-    analyzer = ft_video_analysis(CONFIG)
-    analyzer.preprocess_and_display_video()
-
-#python ft_video_analysis.py --video_path C:\Users\Z984222\Documents\GitHub\general\finger_tapping_test.mp4 --hand2track Right       
+        if not sequences:
+            raise RuntimeError("No valid hand detections were found in the video.")
+        return self._extract_features(sequences)

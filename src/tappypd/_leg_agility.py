@@ -1,5 +1,3 @@
-import argparse
-import importlib.util
 import os
 from pathlib import Path
 from urllib.parse import urlparse
@@ -10,7 +8,7 @@ import pandas as pd
 
 
 DEFAULT_YOLO_MODEL = "yolo11l-pose.pt"
-DEFAULT_RESULTS_DIR = Path(__file__).resolve().parent / "results"
+DEFAULT_RESULTS_DIR = Path.cwd() / "results"
 DEFAULT_METRABS_MODEL_NAME = "metrabs_eff2l_y4_384px_800k_28ds"
 DEFAULT_METRABS_MODEL_URL = "https://bit.ly/metrabs_l"
 DEFAULT_METRABS_MODEL_PATH = os.environ.get("METRABS_MODEL_PATH")
@@ -120,7 +118,7 @@ class la_video_analysis:
             except ModuleNotFoundError as exc:
                 raise RuntimeError(
                     "tensorflow-hub is required for the Metrabs backend. Install the "
-                    "repo's inference environment or run `pip install tensorflow tensorflow-hub`."
+                    "metrabs extra with `pip install 'tappyPD[metrabs]'`."
                 ) from exc
 
             self.metrabs_skeleton = self.config.get("metrabs_skeleton", "coco_19")
@@ -175,14 +173,7 @@ class la_video_analysis:
         return resolved
 
     def _extract_features(self, distances):
-        current_dir = Path(__file__).resolve().parent
-        feature_extraction_path = current_dir.parent / "feature extraction" / "feature_extraction.py"
-
-        spec = importlib.util.spec_from_file_location(
-            "feature_extraction_module", feature_extraction_path
-        )
-        feature_module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(feature_module)
+        from tappypd.feature_extraction import feature_extraction as feature_module
 
         extractor = feature_module.feature_ext_analysis({"test_type": "la"})
         feature_values, feature_names = extractor._extract_features(np.asarray(distances), self.fps)
@@ -192,11 +183,13 @@ class la_video_analysis:
         feature_path = self.SAVE_DIR / "features.csv"
         df.to_csv(feature_path, index=False)
         print(f"Saved features to: {feature_path}")
-        return feature_path
+        return df.iloc[0].to_dict()
 
     def preprocess_and_display_video(self):
         raw_video_path = self.config["video_path"]
-        video_path = str(raw_video_path).replace("/data", "//chansey.umcn.nl")
+        video_path = str(raw_video_path)
+        if video_path.startswith("/data/"):
+            video_path = "//chansey.umcn.nl" + video_path[len("/data"):]
         frame_stride = self.config.get("frame_stride", 1)
         progress_interval = self.config.get("progress_interval", 30)
         leg_to_track = self.requested_leg
@@ -249,9 +242,10 @@ class la_video_analysis:
                 kpts, annotated_frame = self._predict_keypoints(frame, frame_num)
                 if video_writer is not None:
                     video_writer.write(annotated_frame)
-                cv2.imshow("Annotated Frame", annotated_frame)
-                if cv2.waitKey(1) & 0xFF == ord("q"):
-                    break
+                if self.config.get("show_video", False):
+                    cv2.imshow("Annotated Frame", annotated_frame)
+                    if cv2.waitKey(1) & 0xFF == ord("q"):
+                        break
 
                 if kpts is None or not self._has_required_leg_keypoints(kpts):
                     continue
@@ -289,12 +283,13 @@ class la_video_analysis:
             raise RuntimeError("No valid pose detections were found in the video.")
 
         self.validate_sample_keypoints(distances, all_keypoints, video_path)
-        self._extract_features(distances)
+        features = self._extract_features(distances)
 
         print(f"Saved visualization to: {visualization_path}")
         print(f"Detected frames: {len(distances)}")
         print(f"Backend: {self.backend}")
         print(f"Leg: {leg_to_track}")
+        return features
 
     def _predict_keypoints(self, frame_bgr, frame_num):
         if self.backend == "yolo":
@@ -398,88 +393,3 @@ class la_video_analysis:
                     f"Invalid keypoint shape for {video_path} at detected frame {frame_idx}: "
                     f"{frame_keypoints.shape}"
                 )
-
-
-def build_config(args):
-    save_dir = Path(args.save_dir).expanduser()
-    config = {
-        "video_path": args.video_path,
-        "leg2track": args.leg2track,
-        "backend": args.backend,
-        "save_path": str(save_dir),
-        "fallback_fps": 30.0,
-    }
-
-    if args.backend == "yolo":
-        config["yolo_model_path"] = resolve_yolo_model()
-    elif args.backend == "metrabs":
-        config["metrabs_model_path"] = (
-            args.metrabs_model_path or DEFAULT_METRABS_MODEL_PATH or resolve_metrabs_model()
-        )
-        config["metrabs_skeleton"] = args.metrabs_skeleton
-        config["metrabs_default_fov_degrees"] = args.metrabs_default_fov_degrees
-    else:
-        raise ValueError(f"Unsupported backend: {args.backend}")
-
-    return config
-
-
-if __name__ == "__main__":
-
-    parser = argparse.ArgumentParser(description="Leg Agility Video Analysis")
-    parser.add_argument(
-        "--video_path",
-        type=str,
-        required=True,
-        help="Path to the input video file",
-    )
-    parser.add_argument(
-        "--leg2track",
-        type=str,
-        choices=["Left", "Right"],
-        required=True,
-        help="Leg to track",
-    )
-    parser.add_argument(
-        "--backend",
-        choices=["yolo", "metrabs"],
-        default="yolo",
-        help="Pose-estimation backend. Default: yolo.",
-    )
-    parser.add_argument(
-        "--save_dir",
-        default=str(DEFAULT_RESULTS_DIR),
-        help=f"Directory for output files. Default: {DEFAULT_RESULTS_DIR}",
-    )
-    parser.add_argument(
-        "--metrabs_model_path",
-        default=None,
-        help=(
-            "Local Metrabs TensorFlow SavedModel directory or TensorFlow Hub URL. "
-            "If omitted, uses METRABS_MODEL_PATH, then a local "
-            "metrabs_eff2l_y4_384px_800k_28ds folder, then https://bit.ly/metrabs_l."
-        ),
-    )
-    parser.add_argument(
-        "--metrabs_skeleton",
-        default=DEFAULT_METRABS_SKELETON,
-        help=f"Metrabs skeleton name. Default: {DEFAULT_METRABS_SKELETON}.",
-    )
-    parser.add_argument(
-        "--metrabs_default_fov_degrees",
-        type=float,
-        default=DEFAULT_METRABS_DEFAULT_FOV_DEGREES,
-        help=f"Metrabs default camera FOV. Default: {DEFAULT_METRABS_DEFAULT_FOV_DEGREES}.",
-    )
-    args = parser.parse_args()
-
-    leg_to_track = normalize_leg_name(args.leg2track)
-
-    save_dir = Path(args.save_dir).expanduser()
-    save_dir.mkdir(parents=True, exist_ok=True)
-
-    config = build_config(args)
-    config["leg2track"] = leg_to_track
-
-    analyzer = la_video_analysis(config)
-    analyzer.preprocess_and_display_video()

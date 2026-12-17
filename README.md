@@ -1,6 +1,6 @@
 
 <p align="center">
-  <img src="assets/tappyPD.png" alt="tappyPD logo: finger tapping and leg agility analysis" width="420" />
+  <img src="https://raw.githubusercontent.com/biomarkersParkinson/tappyPD/HEAD/assets/tappyPD.png" alt="tappyPD logo: finger tapping and leg agility analysis" width="420" />
 </p>
 
 
@@ -11,7 +11,7 @@
   <a href="#usage">Usage</a> ·
   <a href="#publications">Publications</a> ·
   <a href="#citation">Citation</a> ·
-  <a href="LICENSE">License</a>
+  <a href="https://github.com/biomarkersParkinson/tappyPD/blob/HEAD/LICENSE">License</a>
 </p>
 
 tappyPD is an open-source tool for analyzing finger tapping and leg agility from MDS-UPDRS video. It extracts movement keypoints, computes motor characterisitics measures, and supports visualization.
@@ -24,8 +24,8 @@ tappyPD is an open-source tool for analyzing finger tapping and leg agility from
     <th>Leg agility</th>
   </tr>
   <tr>
-    <td width="50%"><img src="assets/FT.gif" alt="Finger tapping analysis demo" width="100%" /></td>
-    <td width="50%"><img src="assets/LA.gif" alt="Leg agility analysis demo" width="100%" /></td>
+    <td width="50%"><img src="https://raw.githubusercontent.com/biomarkersParkinson/tappyPD/HEAD/assets/FT.gif" alt="Finger tapping analysis demo" width="100%" /></td>
+    <td width="50%"><img src="https://raw.githubusercontent.com/biomarkersParkinson/tappyPD/HEAD/assets/LA.gif" alt="Leg agility analysis demo" width="100%" /></td>
   </tr>
 </table>
 
@@ -49,90 +49,109 @@ Tahereh Zarrat Ehsan, Michael Tangermann, King Chung Ho, Bastiaan R. Bloem, Luc 
 
 ---
 
-## 📂 Repository Structure
+## Repository structure
 
+```text
+tappyPD/
+|-- pyproject.toml
+|-- environment.yml
+|-- README.md
+|-- LICENSE
+|-- assets/
+|-- examples/
+|   |-- ft_video_analysis.py
+|   |-- la_video_analysis.py
+|   `-- data/
+|       |-- finger_tapping_test.mp4
+|       `-- leg_agility_test.mp4
+`-- src/
+    `-- tappypd/
+        |-- __init__.py
+        |-- api.py
+        |-- _finger_tapping.py
+        |-- _leg_agility.py
+        |-- feature_extraction/
+        |-- preprocessing/
+        `-- models/
+            |-- __init__.py
+            `-- hand_landmarker.task
 ```
-📁 VideoBased-PD-Biomarkers/
-│
-├── 📁 src/
-│ └── 📁 demo/
-│ └── 📄 ft_video_analysis.py # demo: finger tapping video → features → plots
-│ └── 📄 la_video_analysis.py # demo: leg agility video →  features → plots
-│ ├── 📁 preprocessing/
-│ │ └── 📄 keypoint_extraction.py # Extracts keypoints 
-│ ├── 📁 feature_extraction/
-│ │ └── 📄 feature_extraction.py # Computes motor features (amplitude, speed, etc.)
-│ ├── 📄 environment.yml # Conda environment setup
-└── 📘 README.md # Project documentation
-```
-
----
 
 ## Installation
 
-Clone the repository:
+Requires **Python 3.12**.
 
 ```bash
-git clone https://github.com/biomarkersParkinson/tappyPD.git
-cd tappyPD
+python -m pip install "tappyPD[ft,yolo,metrabs]"
 ```
 
-### Conda
-```bash
-conda env create -f environment.yml
-conda activate pd_marker
-```
+Install only the optional backends you need:
 
----
+| Extra | Workflow |
+|---|---|
+| `ft` | Finger tapping with MediaPipe |
+| `yolo` | Leg agility with YOLO |
+| `metrabs` | Leg agility with MeTRAbs |
+
+For example, `python -m pip install "tappyPD[ft]"` installs finger-tapping support.
+
 ## Usage
-### video → motor quantification
 
-This demo offers a simple end-to-end example that runs the full analysis pipeline — from a raw video to automatic feature extraction and visualization.
-It can be executed locally without any dataset setup or preprocessing steps from the main implementation.
+### Finger tapping
 
-#### Finger Tapping 
+```python
+from tappypd import FingerTapping
 
-📁 Script location
-    ```
-src/demo/ft_video_analysis.py
-    ```
-
-▶️ Run the demo
-```bash
-python src/demo/ft_video_analysis.py --video_path "src/demo/finger_tapping_test.mp4" --hand2track Right
-```
-Arguments:
-    ```
---video_path: Path to the input video file
---hand2track: Which hand to analyze (Left or Right)
-    ```
-
-#### Leg Agility 
-
-Script location
-    ```
-src/demo/la_video_analysis.py
-    ```
-
-▶️ Run with YOLO backend
-```bash
-python src/demo/la_video_analysis.py --video_path "src/demo/leg_agility_test.mp4" --leg2track Right --backend yolo
+analyzer = FingerTapping(video_path="finger_tapping.mp4", hand="Right")
+results = analyzer.analyze()
+print(results)
 ```
 
-▶️ Run with Metrabs backend
-```bash
-python src/demo/la_video_analysis.py --video_path "src/demo/leg_agility_test.mp4" --leg2track Right --backend metrabs
+### Leg agility
+
+```python
+from tappypd import LegAgility
+
+analyzer = LegAgility(
+    video_path="leg_agility.mp4",
+    leg="Right",
+    backend="yolo",
+)
+results = analyzer.analyze()
+print(results)
 ```
 
-Arguments:
-    ```
---video_path: Path to the input leg-agility video file
---leg2track: Which leg to analyze (Left or Right)
---backend: Pose-estimation backend (yolo or metrabs)
---save_dir: Optional output directory
-    ```
+Use `backend="metrabs"` to select MeTRAbs and install the `metrabs` extra.
+For either analyzer, select `"Left"` or `"Right"` for the limb.
 
-    
+`analyze()` returns a dictionary mapping feature names to values. It also saves
+`features.csv` and an annotated video. Default output directories are
+`results/finger_tapping/<video stem>/` and
+`results/leg_agility/<backend>/<video stem>/`, relative to your working directory.
+Pass `output_dir="my_results"` to choose another folder. Repeated runs in the same
+folder can overwrite outputs. Pass `show_video=True` to display video during analysis;
+no video window opens by default.
+
+The hand-landmark model is bundled with the package. YOLO and MeTRAbs may download
+weights on first use. Supply `yolo_model_path` or `metrabs_model_path` to use an
+existing model. MeTRAbs also accepts the `METRABS_MODEL_PATH` environment variable.
+See the third-party model license information below.
+
+### Sample videos and command-line examples
+
+The Python API works with your own videos without cloning this repository.
+Sample videos and example scripts are available separately in `examples/` on
+GitHub. Download the matching release and run these commands from its root:
+
+```bash
+python examples/ft_video_analysis.py --video_path examples/data/finger_tapping_test.mp4 --hand2track Right
+python examples/la_video_analysis.py --video_path examples/data/leg_agility_test.mp4 --leg2track Right --backend yolo --save_dir examples/results/yolo
+python examples/la_video_analysis.py --video_path examples/data/leg_agility_test.mp4 --leg2track Right --backend metrabs --save_dir examples/results/metrabs
+```
+
+The example scripts call the same public Python API and display the annotated
+video. Their outputs go under `examples/results/` by default.
+
 ## 📥 Data Access
 
 Data from the [Personalized Parkinson Project](https://www.personalizedparkinsonproject.com/home) used in the present study were retrieved from the [PEP database](https://pep.cs.ru.nl/index.html).  

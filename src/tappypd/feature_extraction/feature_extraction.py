@@ -191,8 +191,8 @@ class feature_ext_analysis:
         
 if __name__ == "__main__":
 
-    base_dir = os.path.dirname(os.path.abspath(__file__))  # repo/src/feature_extraction
-    project_root = os.path.abspath(os.path.join(base_dir, "../../"))  # repo root
+    base_dir = os.path.dirname(os.path.abspath(__file__))  # repo/src/tappypd/feature_extraction
+    project_root = os.path.abspath(os.path.join(base_dir, "../../../"))  # repo root
 
     CONFIG = {
         'annotated_pkl_path': os.path.join(project_root, "data/raw/video_keypoints.pkl"),

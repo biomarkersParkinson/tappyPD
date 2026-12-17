@@ -37,7 +37,7 @@ class keypointext:
              print("Hand Landmarker model already exists.")
      
     def _init_hand_landmarker(self):
-        model_path = os.path.join(os.path.dirname(__file__), "hand_landmarker.task")
+        model_path = os.path.join(os.path.dirname(__file__), "..", "models", "hand_landmarker.task")
         self.download_hand_landmarker(model_path)
         with open(model_path, "rb") as file:
             model_data = file.read()
@@ -412,7 +412,7 @@ class keypointext:
 if __name__ == "__main__":
     
     base_dir = os.path.dirname(os.path.abspath(__file__))
-    project_root = os.path.abspath(os.path.join(base_dir, "../../"))
+    project_root = os.path.abspath(os.path.join(base_dir, "../../../"))
 
     CONFIG = {
         "vid2score": os.path.join(project_root, "data/raw/segmented_ft_vid2score.csv"),
@@ -424,13 +424,3 @@ if __name__ == "__main__":
     os.makedirs(CONFIG["save_path"], exist_ok=True)
     trainer = keypointext(CONFIG)
     trainer.run_keypoints()
-
-    
-    
-    
-    
-    
-    
-    
-    
-    
