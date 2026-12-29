@@ -13,3 +13,23 @@ src/demo/yolo11l-pose.pt
 /examples/metrabs_eff2l_y4_384px_800k_28ds*/
 /yolo11l-pose.pt
 /examples/yolo11l-pose.pt
+# Testing and coverage
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
+# Code quality tools
+.mypy_cache/
+.ruff_cache/
+
+# Virtual environments
+.venv/
+venv/
+
+# Local environment variables
+.env
+
+# Local analysis outputs
+/results/
