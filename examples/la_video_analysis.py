@@ -1,4 +1,5 @@
 """Run the installed leg-agility API on a video."""
+
 import argparse
 from pathlib import Path
 
@@ -9,7 +10,6 @@ DEFAULT_METRABS_SKELETON = "coco_19"
 DEFAULT_METRABS_DEFAULT_FOV_DEGREES = 55
 
 if __name__ == "__main__":
-
     parser = argparse.ArgumentParser(description="Leg Agility Video Analysis")
     parser.add_argument(
         "--video_path",
@@ -58,8 +58,11 @@ if __name__ == "__main__":
     args = parser.parse_args()
 
     results = LegAgility(
-        video_path=args.video_path, leg=args.leg2track, backend=args.backend,
-        output_dir=args.save_dir, show_video=True,
+        video_path=args.video_path,
+        leg=args.leg2track,
+        backend=args.backend,
+        output_dir=args.save_dir,
+        show_video=True,
         metrabs_model_path=args.metrabs_model_path,
         metrabs_skeleton=args.metrabs_skeleton,
         metrabs_default_fov_degrees=args.metrabs_default_fov_degrees,
