@@ -169,22 +169,6 @@ More details on the procedure can be found on the [project website](https://www.
 
 If you use this repository in your research, please cite the relevant paper(s) below.
 
-### Finger tapping
-
-> Zarrat Ehsan, T., Tangermann, M., Güçlütürk, Y., Shin, S., Ho, K. C., Bloem, B. R., & Evers, L. J. W.  
-> *Interpretable and Granular Video-Based Quantification of Motor Characteristics from the Finger-Tapping Test in Parkinson’s Disease.*  
-> **npj Parkinson’s Disease**, 2026.  
-> https://doi.org/10.1038/s41531-026-01307-w
-
-### Leg agility
-
-> Zarrat Ehsan, T., Tangermann, M., Ho, K. C., Bloem, B. R., & Evers, L. J. W.  
-> *Video-based quantification of leg agility in Parkinson’s disease and its relationship to upper extremity motor impairments.*  
-> **npj Parkinson’s Disease**, 2026.  
-> https://doi.org/10.1038/s41531-026-01558-7
-
----
-
 ## 📘 BibTeX
 
 ```bibtex
