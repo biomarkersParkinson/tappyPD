@@ -5,16 +5,17 @@ import pytest
 
 from tappypd.feature_extraction.feature_extraction import feature_ext_analysis
 
-
 FPS = 30
 
 
 def movement_signal(cycle_lengths):
     """Generate one sinusoidal movement per cycle length (in frames)."""
-    return np.concatenate([
-        1.0 + 0.6 * np.sin(2 * np.pi * np.arange(length) / length)
-        for length in cycle_lengths
-    ])
+    return np.concatenate(
+        [
+            1.0 + 0.6 * np.sin(2 * np.pi * np.arange(length) / length)
+            for length in cycle_lengths
+        ]
+    )
 
 
 def extract(task, signal):

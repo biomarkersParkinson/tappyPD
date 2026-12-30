@@ -1,3 +1,4 @@
+import logging
 import os
 from pathlib import Path
 from urllib.parse import urlparse
@@ -6,6 +7,7 @@ import cv2
 import numpy as np
 import pandas as pd
 
+logger = logging.getLogger(__name__)
 
 DEFAULT_YOLO_MODEL = "yolo11l-pose.pt"
 DEFAULT_RESULTS_DIR = Path.cwd() / "results"
@@ -18,7 +20,14 @@ METRABS_LEG_JOINT_CANDIDATES = {
     "left_knee": ("lkne", "left_knee", "left knee", "l_knee"),
     "right_knee": ("rkne", "right_knee", "right knee", "r_knee"),
     "left_foot": ("lank", "left_ankle", "left ankle", "l_ankle", "lfoot", "left_foot"),
-    "right_foot": ("rank", "right_ankle", "right ankle", "r_ankle", "rfoot", "right_foot"),
+    "right_foot": (
+        "rank",
+        "right_ankle",
+        "right ankle",
+        "r_ankle",
+        "rfoot",
+        "right_foot",
+    ),
 }
 
 
@@ -38,9 +47,12 @@ def resolve_yolo_model():
         downloaded = attempt_download_asset(model_name)
         if downloaded:
             return str(downloaded)
-    except Exception:
-        pass
-
+    except (ImportError, OSError) as exc:
+        logger.warning(
+            "Could not resolve YOLO model %s. Falling back to the model name. Reason: %s",
+            model_name,
+            exc,
+        )
 
     return model_name
 
@@ -56,7 +68,9 @@ def resolve_metrabs_model():
 
 def normalize_leg_name(leg):
     if leg is None:
-        raise ValueError("Leg must be provided with --leg2track Left or --leg2track Right.")
+        raise ValueError(
+            "Leg must be provided with --leg2track Left or --leg2track Right."
+        )
     leg = leg.lower()
     if leg in ("left", "right"):
         return leg
@@ -83,7 +97,9 @@ def normalize_joint_name(name):
 class la_video_analysis:
     def __init__(self, config, leg=None):
         self.config = config
-        self.requested_leg = normalize_leg_name(leg if leg is not None else config.get("leg2track"))
+        self.requested_leg = normalize_leg_name(
+            leg if leg is not None else config.get("leg2track")
+        )
         self.backend = config["backend"].lower()
         self.fps = config.get("fallback_fps", 30.0)
         self.leg_joint_indices = None
@@ -109,8 +125,13 @@ class la_video_analysis:
                     "METRABS_MODEL_PATH, place metrabs_eff2l_y4_384px_800k_28ds next to "
                     "this script, or allow the TFHub URL fallback."
                 )
-            if not is_remote_model_path(model_path) and not Path(model_path).expanduser().exists():
-                raise FileNotFoundError(f"Metrabs model path does not exist: {model_path}")
+            if (
+                not is_remote_model_path(model_path)
+                and not Path(model_path).expanduser().exists()
+            ):
+                raise FileNotFoundError(
+                    f"Metrabs model path does not exist: {model_path}"
+                )
 
             print(f"Loading Metrabs model: {model_path}")
             try:
@@ -122,19 +143,27 @@ class la_video_analysis:
                 ) from exc
 
             self.metrabs_skeleton = self.config.get("metrabs_skeleton", "coco_19")
-            self.metrabs_default_fov = self.config.get("metrabs_default_fov_degrees", 55)
+            self.metrabs_default_fov = self.config.get(
+                "metrabs_default_fov_degrees", 55
+            )
             resolved_model_path = (
-                model_path if is_remote_model_path(model_path) else str(Path(model_path).expanduser())
+                model_path
+                if is_remote_model_path(model_path)
+                else str(Path(model_path).expanduser())
             )
             self.metrabs_model = tfhub.load(resolved_model_path)
-            self.metrabs_edges = self._get_metrabs_skeleton_tensor("per_skeleton_joint_edges").numpy()
+            self.metrabs_edges = self._get_metrabs_skeleton_tensor(
+                "per_skeleton_joint_edges"
+            ).numpy()
             self.metrabs_joint_names = self._get_metrabs_skeleton_tensor(
                 "per_skeleton_joint_names"
             ).numpy()
             self.leg_joint_indices = self._resolve_metrabs_leg_joint_indices()
             print(
                 "Metrabs leg joints: "
-                + ", ".join(f"{name}={idx}" for name, idx in self.leg_joint_indices.items())
+                + ", ".join(
+                    f"{name}={idx}" for name, idx in self.leg_joint_indices.items()
+                )
             )
         else:
             raise ValueError("Unsupported backend. Use yolo or metrabs.")
@@ -145,7 +174,8 @@ class la_video_analysis:
             return skeleton_map[self.metrabs_skeleton]
         except KeyError as exc:
             try:
-                available = ", ".join(str(key) for key in skeleton_map.keys())
+                # available = ", ".join(str(key) for key in skeleton_map.keys())
+                available = ", ".join(map(str, skeleton_map.keys()))
             except AttributeError:
                 available = "unknown"
             raise ValueError(
@@ -155,7 +185,8 @@ class la_video_analysis:
 
     def _resolve_metrabs_leg_joint_indices(self):
         normalized_to_index = {
-            normalize_joint_name(name): idx for idx, name in enumerate(self.metrabs_joint_names)
+            normalize_joint_name(name): idx
+            for idx, name in enumerate(self.metrabs_joint_names)
         }
         resolved = {}
         for required_name, candidates in METRABS_LEG_JOINT_CANDIDATES.items():
@@ -165,7 +196,9 @@ class la_video_analysis:
                     resolved[required_name] = normalized_to_index[normalized_candidate]
                     break
             else:
-                joint_names = ", ".join(normalize_joint_name(name) for name in self.metrabs_joint_names)
+                joint_names = ", ".join(
+                    normalize_joint_name(name) for name in self.metrabs_joint_names
+                )
                 raise RuntimeError(
                     f"Could not find required Metrabs joint '{required_name}' in skeleton "
                     f"'{self.metrabs_skeleton}'. Model joints: {joint_names}"
@@ -176,7 +209,9 @@ class la_video_analysis:
         from tappypd.feature_extraction import feature_extraction as feature_module
 
         extractor = feature_module.feature_ext_analysis({"test_type": "la"})
-        feature_values, feature_names = extractor._extract_features(np.asarray(distances), self.fps)
+        feature_values, feature_names = extractor._extract_features(
+            np.asarray(distances), self.fps
+        )
         feature_columns = feature_names[6:]
 
         df = pd.DataFrame([feature_values], columns=feature_columns)
@@ -189,7 +224,7 @@ class la_video_analysis:
         raw_video_path = self.config["video_path"]
         video_path = str(raw_video_path)
         if video_path.startswith("/data/"):
-            video_path = "//chansey.umcn.nl" + video_path[len("/data"):]
+            video_path = "//chansey.umcn.nl" + video_path[len("/data") :]
         frame_stride = self.config.get("frame_stride", 1)
         progress_interval = self.config.get("progress_interval", 30)
         leg_to_track = self.requested_leg
@@ -205,10 +240,14 @@ class la_video_analysis:
             self.fps = self.config.get("fallback_fps", 30.0)
 
         print(f"Opened video: {video_path}")
-        print(f"Video size: {width}x{height}, fps: {self.fps:.2f}, frames: {total_frames or 'unknown'}")
+        print(
+            f"Video size: {width}x{height}, fps: {self.fps:.2f}, frames: {total_frames or 'unknown'}"
+        )
         print(f"Tracking leg: {leg_to_track}")
 
-        self.SAVE_DIR = Path(self.config.get("save_path", DEFAULT_RESULTS_DIR)).expanduser()
+        self.SAVE_DIR = Path(
+            self.config.get("save_path", DEFAULT_RESULTS_DIR)
+        ).expanduser()
         self.SAVE_DIR.mkdir(parents=True, exist_ok=True)
         suffix = Path(raw_video_path).suffix or ".mp4"
         self.new_filename = f"{output_stem(raw_video_path)}{suffix}"
@@ -217,9 +256,13 @@ class la_video_analysis:
 
         output_fps = max(self.fps / frame_stride, 1.0)
         fourcc = cv2.VideoWriter_fourcc(*"mp4v")
-        video_writer = cv2.VideoWriter(str(visualization_path), fourcc, output_fps, (width, height))
+        video_writer = cv2.VideoWriter(
+            str(visualization_path), fourcc, output_fps, (width, height)
+        )
         if not video_writer.isOpened():
-            raise RuntimeError(f"Could not create visualization video: {visualization_path}")
+            raise RuntimeError(
+                f"Could not create visualization video: {visualization_path}"
+            )
 
         sequences = []
         frame_num = 0
@@ -250,7 +293,9 @@ class la_video_analysis:
                 if kpts is None or not self._has_required_leg_keypoints(kpts):
                     continue
 
-                left_knee_y, right_knee_y, left_foot_y, right_foot_y = self._get_leg_y_values(kpts)
+                left_knee_y, right_knee_y, left_foot_y, right_foot_y = (
+                    self._get_leg_y_values(kpts)
+                )
 
                 if norm_dist is None:
                     if leg_to_track == "right":
@@ -270,9 +315,13 @@ class la_video_analysis:
 
                 if progress_interval and frame_num % progress_interval == 0:
                     if total_frames > 0:
-                        print(f"Processed frame {frame_num}/{total_frames}; signal points: {len(sequences)}")
+                        print(
+                            f"Processed frame {frame_num}/{total_frames}; signal points: {len(sequences)}"
+                        )
                     else:
-                        print(f"Processed frame {frame_num}; signal points: {len(sequences)}")
+                        print(
+                            f"Processed frame {frame_num}; signal points: {len(sequences)}"
+                        )
         finally:
             cap.release()
             video_writer.release()
@@ -333,7 +382,9 @@ class la_video_analysis:
             p2 = kpts[i_end]
             if not np.isfinite(p1).all() or not np.isfinite(p2).all():
                 continue
-            cv2.line(annotated, tuple(np.int32(p1)), tuple(np.int32(p2)), (0, 255, 255), 2)
+            cv2.line(
+                annotated, tuple(np.int32(p1)), tuple(np.int32(p2)), (0, 255, 255), 2
+            )
 
         for point in kpts:
             if np.isfinite(point).all():
@@ -388,7 +439,11 @@ class la_video_analysis:
             min_keypoints = 17
         for frame_idx, frame_keypoints in enumerate(keypoints):
             frame_keypoints = np.asarray(frame_keypoints)
-            if frame_keypoints.ndim != 2 or frame_keypoints.shape[0] < min_keypoints or frame_keypoints.shape[1] < 2:
+            if (
+                frame_keypoints.ndim != 2
+                or frame_keypoints.shape[0] < min_keypoints
+                or frame_keypoints.shape[1] < 2
+            ):
                 raise RuntimeError(
                     f"Invalid keypoint shape for {video_path} at detected frame {frame_idx}: "
                     f"{frame_keypoints.shape}"
