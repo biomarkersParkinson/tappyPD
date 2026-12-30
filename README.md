@@ -3,6 +3,11 @@
   <img src="https://raw.githubusercontent.com/biomarkersParkinson/tappyPD/HEAD/assets/tappyPD.png" alt="tappyPD logo: finger tapping and leg agility analysis" width="420" />
 </p>
 
+<p align="center">
+  <a href="https://github.com/biomarkersParkinson/tappyPD/actions/workflows/ci.yml">
+    <img src="https://github.com/biomarkersParkinson/tappyPD/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI">
+  </a>
+</p>
 
 <h2 align="center">Video-based quantification of motor characteristics in Parkinson's disease</h2>
 
