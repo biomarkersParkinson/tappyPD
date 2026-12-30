@@ -1,12 +1,12 @@
-import numpy as np
-from scipy.signal import find_peaks
-import seaborn as sns
-import pandas as pd
 import os
-from tqdm import tqdm
-from sklearn.linear_model import LinearRegression
 import pickle
-from scipy.signal import butter, filtfilt
+
+import numpy as np
+import pandas as pd
+from scipy.signal import butter, filtfilt, find_peaks
+from sklearn.linear_model import LinearRegression
+from tqdm import tqdm
+
 
 class feature_ext_analysis:
     def __init__(self, config):
@@ -161,7 +161,7 @@ class feature_ext_analysis:
             
             combined_video_paths = annotated_data['video_path'] 
             combined_distances = annotated_data['distances'] 
-            combined_keypoints = annotated_data['keypoints'] 
+            _combined_keypoints = annotated_data['keypoints'] 
             combined_ids = annotated_data['id'] 
             combined_labels = annotated_data['label'] 
             combined_fps = annotated_data['fps'] 

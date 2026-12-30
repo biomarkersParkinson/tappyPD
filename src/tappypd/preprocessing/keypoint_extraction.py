@@ -1,22 +1,23 @@
-import numpy as np
-from scipy.signal import find_peaks
-import matplotlib.pyplot as plt
-import seaborn as sns
-import pandas as pd
 import os
-import cv2
-import mediapipe as mp
-from mediapipe.framework.formats import landmark_pb2
-from mediapipe import solutions
-from tqdm import tqdm
 import pickle
+
+import cv2
+import matplotlib.pyplot as plt
+import mediapipe as mp
+import numpy as np
+import pandas as pd
+import seaborn as sns
+from mediapipe import solutions
+from mediapipe.framework.formats import landmark_pb2
+from scipy.signal import find_peaks
+from tqdm import tqdm
+
 sns.set(style="whitegrid", palette="coolwarm", font_scale=1.2)
 MARGIN = 10  # pixels
 FONT_SIZE = 1
 FONT_THICKNESS = 1
 HANDEDNESS_TEXT_COLOR = (255, 0, 0)  # vibrant red
 import requests
-
 
 
 class keypointext:
@@ -93,8 +94,7 @@ class keypointext:
                                             (index_mcp.y - wrist.y) ** 2 +
                                             (index_mcp.z - wrist.z) ** 2)
 
-        if wrist_to_index_mcp_length < 1e-5:
-            wrist_to_index_mcp_length = 1e-5
+        wrist_to_index_mcp_length = max(wrist_to_index_mcp_length, 1e-5)
 
         normalized_keypoints = []
         for landmark in hand_landmarks:
@@ -113,7 +113,6 @@ class keypointext:
     
     def draw_landmarks_on_image(self, rgb_image, detection_result, hand_to_track, label):
       hand_landmarks_list = detection_result.hand_landmarks
-      handedness_list = detection_result.handedness
       annotated_image = np.copy(rgb_image)
 
       # Define drawing styles
@@ -124,8 +123,6 @@ class keypointext:
       # Loop through the detected hands to visualize.
       for idx in range(len(hand_landmarks_list)):
           hand_landmarks = hand_landmarks_list[idx]
-          handedness = handedness_list[idx]
-
           # Draw the key landmarks with distinct colors depending on normalization type
           for i, landmark in enumerate(hand_landmarks):
               landmark_proto = landmark_pb2.NormalizedLandmark(
@@ -259,12 +256,6 @@ class keypointext:
         base_name = os.path.basename(normalized_path)
         subfolder_name = os.path.basename(os.path.dirname(normalized_path))
         self.new_filename = f"{subfolder_name}_{base_name}"
-        save_vid_path = os.path.join(self.config['save_path'], self.new_filename)
-        fourcc = cv2.VideoWriter_fourcc(*'mp4v')
-        #output = cv2.VideoWriter(save_vid_path, fourcc, self.fps, (width, height))
-
-
-
 
         sequences = []
         total_frames = 0
@@ -327,14 +318,6 @@ class keypointext:
 
                     sequences.append(sequence_value)
 
-                    # Annotate the frame with the label only (no sequence value)
-                    annotated_frame = self.draw_landmarks_on_image(frame, detection_result, hand_to_track, label)
-                    annotated_frame_bgr = cv2.cvtColor(annotated_frame, cv2.COLOR_RGB2BGR)
-                    #cv2.imshow('Annotated Frame', annotated_frame_bgr)
-                    #if cv2.waitKey(1) & 0xFF == ord('q'):
-                        #break
-                    #output.write(annotated_frame)
-
             if detection_result.hand_landmarks:
                 for hand_landmarks in detection_result.hand_landmarks:
                     frame_keypoints = []
@@ -352,8 +335,7 @@ class keypointext:
                 #plt.plot(sequences)
                 return np.array(sequences), all_keypoints
             elif self.config['trimmed']==True:
-                trimmed_sequences, removed_start, removed_end, peaks = self.trim_irrelevant_actions(sequences)
-                #self.plot_sequences(sequences, trimmed_sequences, removed_start, removed_end, peaks, label)
+                trimmed_sequences, *_ = self.trim_irrelevant_actions(sequences)
                 return np.array(trimmed_sequences), all_keypoints
 
         else:
@@ -363,8 +345,6 @@ class keypointext:
         cap.release()
         hand_landmarker.close()
         #cv2.destroyAllWindows()
-        #output.release()
-
                                     
               
     def run_keypoints(self):

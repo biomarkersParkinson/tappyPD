@@ -1,18 +1,18 @@
 
-import numpy as np
-from scipy.signal import find_peaks
-from sklearn.preprocessing import StandardScaler
-import matplotlib.pyplot as plt
-import seaborn as sns
-import pandas as pd
 import os
-from scipy.stats import spearmanr
+
+import numpy as np
+import pandas as pd
+import seaborn as sns
+
 sns.set(style="whitegrid", palette="coolwarm", font_scale=1.2)
+from importlib.resources import files
+
 import cv2
 import mediapipe as mp
 from mediapipe import solutions
 from mediapipe.framework.formats import landmark_pb2
-from importlib.resources import files
+
 
 class ft_video_analysis:
     def __init__(self, config):
@@ -30,8 +30,7 @@ class ft_video_analysis:
                                                 (index_mcp.y - wrist.y) ** 2 +
                                                 (index_mcp.z - wrist.z) ** 2)
 
-            if wrist_to_index_mcp_length < 1e-5:
-                wrist_to_index_mcp_length = 1e-5
+            wrist_to_index_mcp_length = max(wrist_to_index_mcp_length, 1e-5)
 
             normalized_keypoints = []
             for landmark in hand_landmarks:
@@ -58,7 +57,6 @@ class ft_video_analysis:
 
     def draw_landmarks_on_image(self, rgb_image, detection_result, hand_to_track):
       hand_landmarks_list = detection_result.hand_landmarks
-      handedness_list = detection_result.handedness
       annotated_image = np.copy(rgb_image)
 
       # Define drawing styles
@@ -69,8 +67,6 @@ class ft_video_analysis:
       # Loop through the detected hands to visualize.
       for idx in range(len(hand_landmarks_list)):
           hand_landmarks = hand_landmarks_list[idx]
-          handedness = handedness_list[idx]
-
           # Draw the key landmarks with distinct colors depending on normalization type
           for i, landmark in enumerate(hand_landmarks):
               landmark_proto = landmark_pb2.NormalizedLandmark(
@@ -111,13 +107,6 @@ class ft_video_analysis:
               solutions.hands.HAND_CONNECTIONS,
               default_drawing_spec,
               default_drawing_spec)
-
-          # Get the top left corner of the detected hand's bounding box.
-          height, width, _ = annotated_image.shape
-          x_coordinates = [landmark.x for landmark in hand_landmarks]
-          y_coordinates = [landmark.y for landmark in hand_landmarks]
-          text_x = int(min(x_coordinates) * width)
-          text_y = int(min(y_coordinates) * height) - 10
 
 
       return annotated_image

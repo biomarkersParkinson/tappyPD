@@ -5,7 +5,6 @@ import pytest
 
 from tappypd.feature_extraction.feature_extraction import feature_ext_analysis
 
-
 FPS = 30
 
 

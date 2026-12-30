@@ -86,7 +86,11 @@ class LegAgility:
         """Process the video, save CSV/overlay outputs, and return feature values."""
         video = _video(self.video_path)
         _require("ultralytics" if self.backend == "yolo" else "tensorflow_hub", self.backend)
-        from ._leg_agility import la_video_analysis, resolve_yolo_model, resolve_metrabs_model
+        from ._leg_agility import (
+            la_video_analysis,
+            resolve_metrabs_model,
+            resolve_yolo_model,
+        )
 
         config = {
             "video_path": str(video), "leg2track": self.leg,

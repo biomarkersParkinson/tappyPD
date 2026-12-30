@@ -1,6 +1,7 @@
 """Run the installed finger-tapping API on a video."""
 import argparse
 from pathlib import Path
+
 from tappypd import FingerTapping
 
 if __name__ == "__main__":

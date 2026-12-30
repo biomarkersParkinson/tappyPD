@@ -1,3 +1,4 @@
+import logging
 import os
 from pathlib import Path
 from urllib.parse import urlparse
@@ -6,6 +7,7 @@ import cv2
 import numpy as np
 import pandas as pd
 
+logger = logging.getLogger(__name__)
 
 DEFAULT_YOLO_MODEL = "yolo11l-pose.pt"
 DEFAULT_RESULTS_DIR = Path.cwd() / "results"
@@ -38,8 +40,12 @@ def resolve_yolo_model():
         downloaded = attempt_download_asset(model_name)
         if downloaded:
             return str(downloaded)
-    except Exception:
-        pass
+    except (ImportError, OSError) as exc:
+        logger.warning(
+            "Could not resolve YOLO model %s. Falling back to the model name. Reason: %s",
+            model_name,
+            exc,
+        )
 
 
     return model_name
@@ -145,7 +151,8 @@ class la_video_analysis:
             return skeleton_map[self.metrabs_skeleton]
         except KeyError as exc:
             try:
-                available = ", ".join(str(key) for key in skeleton_map.keys())
+                #available = ", ".join(str(key) for key in skeleton_map.keys())
+                available = ", ".join(map(str, skeleton_map.keys()))
             except AttributeError:
                 available = "unknown"
             raise ValueError(

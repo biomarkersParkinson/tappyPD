@@ -1,6 +1,7 @@
 """Run the installed leg-agility API on a video."""
 import argparse
 from pathlib import Path
+
 from tappypd import LegAgility
 
 DEFAULT_RESULTS_DIR = Path(__file__).resolve().parent / "results"
