@@ -47,15 +47,14 @@ class ft_video_analysis:
         return normalized_keypoints
 
     def _extract_features(self, distances):
-        from tappypd.feature_extraction import feature_extraction as feature_module
+        from .feature_extraction.export import extract_and_save_features
 
-        extractor = feature_module.feature_ext_analysis({"test_type": "ft"})
-        feature_values, feature_names = extractor._extract_features(distances, self.fps)
-        feature_columns = feature_names[6:]
-
-        df = pd.DataFrame([feature_values], columns=feature_columns)
-        df.to_csv(os.path.join(self.SAVE_DIR, "features.csv"), index=False)
-        return df.iloc[0].to_dict()
+        return extract_and_save_features(
+            distances,
+            self.fps,
+            task="ft",
+            output_dir=self.SAVE_DIR,
+        )
 
     def draw_landmarks_on_image(self, rgb_image, detection_result, hand_to_track):
         hand_landmarks_list = detection_result.hand_landmarks
