@@ -47,8 +47,13 @@ metrabs = [
     "tensorflow-hub==0.16.1",
     "tf-keras~=2.16.0",
 ]
-dev = ["pytest", "build", "twine"]
-
+dev = [
+    "pytest",
+    "pytest-cov",
+    "ruff==0.17.8",
+    "build",
+    "twine",
+] 
 [project.urls]
 Homepage = "https://github.com/biomarkersParkinson/tappyPD"
 
