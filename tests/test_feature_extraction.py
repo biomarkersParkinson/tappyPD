@@ -89,3 +89,50 @@ def test_alternating_cycles_regression(task):
     features = extract(task, signal)
 
     assert features == pytest.approx(BASELINE[task], rel=1e-6, abs=1e-9)
+
+
+
+@pytest.mark.parametrize("task", ["ft", "la"])
+def test_single_video_export(task, tmp_path):
+    """Check CSV column order, row count and values for both tasks."""
+
+    import csv
+
+    from tappypd.feature_extraction.export import extract_and_save_features
+
+    signal = movement_signal([12, 18] * 10)
+
+    output_dir = str(tmp_path) if task == "ft" else tmp_path
+
+    result = extract_and_save_features(
+        signal,
+        FPS,
+        task=task,
+        output_dir=output_dir,
+    )
+
+    with (tmp_path / "features.csv").open(newline="") as file:
+        reader = csv.DictReader(file)
+
+        assert reader.fieldnames == list(BASELINE[task])
+
+        rows = list(reader)
+
+    assert len(rows) == 1
+
+    saved = {
+        name: float(value)
+        for name, value in rows[0].items()
+    }
+
+    assert result == pytest.approx(
+        BASELINE[task],
+        rel=1e-6,
+        abs=1e-9,
+    )
+
+    assert saved == pytest.approx(
+        result,
+        rel=1e-12,
+        abs=1e-12,
+    )

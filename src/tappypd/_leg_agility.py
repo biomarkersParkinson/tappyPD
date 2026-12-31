@@ -5,7 +5,6 @@ from urllib.parse import urlparse
 
 import cv2
 import numpy as np
-import pandas as pd
 
 logger = logging.getLogger(__name__)
 
@@ -206,19 +205,18 @@ class la_video_analysis:
         return resolved
 
     def _extract_features(self, distances):
-        from tappypd.feature_extraction import feature_extraction as feature_module
+        from .feature_extraction.export import extract_and_save_features
 
-        extractor = feature_module.feature_ext_analysis({"test_type": "la"})
-        feature_values, feature_names = extractor._extract_features(
-            np.asarray(distances), self.fps
+        features = extract_and_save_features(
+            np.asarray(distances),
+            self.fps,
+            task="la",
+            output_dir=self.SAVE_DIR,
         )
-        feature_columns = feature_names[6:]
 
-        df = pd.DataFrame([feature_values], columns=feature_columns)
-        feature_path = self.SAVE_DIR / "features.csv"
-        df.to_csv(feature_path, index=False)
-        print(f"Saved features to: {feature_path}")
-        return df.iloc[0].to_dict()
+        print(f"Saved features to: {self.SAVE_DIR / 'features.csv'}")
+
+        return features
 
     def preprocess_and_display_video(self):
         raw_video_path = self.config["video_path"]
