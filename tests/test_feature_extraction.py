@@ -91,7 +91,6 @@ def test_alternating_cycles_regression(task):
     assert features == pytest.approx(BASELINE[task], rel=1e-6, abs=1e-9)
 
 
-
 @pytest.mark.parametrize("task", ["ft", "la"])
 def test_single_video_export(task, tmp_path):
     """Check CSV column order, row count and values for both tasks."""
@@ -120,10 +119,7 @@ def test_single_video_export(task, tmp_path):
 
     assert len(rows) == 1
 
-    saved = {
-        name: float(value)
-        for name, value in rows[0].items()
-    }
+    saved = {name: float(value) for name, value in rows[0].items()}
 
     assert result == pytest.approx(
         BASELINE[task],
@@ -136,3 +132,25 @@ def test_single_video_export(task, tmp_path):
         rel=1e-12,
         abs=1e-12,
     )
+
+
+@pytest.mark.parametrize("task", ["ft", "la"])
+def test_calculate_features_without_export(task, tmp_path, monkeypatch):
+
+    from tappypd.feature_extraction.export import calculate_features
+
+    monkeypatch.chdir(tmp_path)
+
+    signal = movement_signal([12, 18] * 10)
+
+    features = calculate_features(signal, FPS, task=task)
+
+    assert features.shape == (1, 12)
+
+    assert features.iloc[0].to_dict() == pytest.approx(
+        BASELINE[task],
+        rel=1e-6,
+        abs=1e-9,
+    )
+
+    assert not list(tmp_path.iterdir())
